@@ -72,3 +72,5 @@ node --check dist/app.js
 ```
 
 Independent study material with original questions. Anthropic administers certification and defines exam scope and scoring. [Anthropic Partner Academy](https://anthropic-partners.skilljar.com/page/partner-certifications)
+
+© Riadh MNASRI

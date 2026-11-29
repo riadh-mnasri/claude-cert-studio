@@ -1,5 +1,6 @@
 const app = document.querySelector('#app')
 const storage = 'claude-cert-studio-v1'
+const authorCredit = '© Riadh MNASRI'
 let data = {}
 try { data = JSON.parse(localStorage.getItem(storage)) || {} } catch {}
 data = {lang:0, track:'CCDV-F', marks:{}, history:[], drafts:{}, checks:{}, ...data}
@@ -30,7 +31,7 @@ function home() {
     <h1>${t('Préparez votre certification Claude.','Study for your Claude certification.')}</h1>
     <p>${t('Choisissez votre parcours, révisez les notions au programme et entraînez-vous sur des cas corrigés.','Choose your track, review the exam topics, and practise with worked examples.')}</p>
     <div class="actions">${btn(t('Commencer à réviser','Start studying'),'nav','study',true)}${btn(t('Voir les examens blancs','Browse mock exams'),'nav','exam')}</div>
-    </div><aside class="study-index"><h2>${t('À travailler','What to study')}</h2><ul>
+    <small class="hero-credit">${authorCredit}</small></div><aside class="study-index"><h2>${t('À travailler','What to study')}</h2><ul>
     <li><button data-action="nav" data-value="study">${t('Fiches et cas commentés','Study notes and worked examples')}</button></li>
     <li><button data-action="nav" data-value="practice">${t('Questions avec corrigés','Questions with explanations')}</button></li>
     <li><button data-action="nav" data-value="labs">${t('Ateliers pratiques','Hands-on labs')}</button></li>
@@ -169,7 +170,7 @@ function render(focus=false) {
   document.documentElement.lang=t('fr','en')
   app.innerHTML=`<a class="skip" href="#main">${t('Aller au contenu','Skip to content')}</a><header><div class="top"><a href="#" class="brand" data-action="nav" data-value="home"><i aria-hidden="true">CS</i>Claude Cert Studio</a>
   <nav class="nav" aria-label="${t('Navigation principale','Main navigation')}">${Object.entries(nav()).map(([key,label])=>`<button data-action="nav" data-value="${key}" ${key===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav><div class="langs" aria-label="${t('Langue','Language')}"><button data-action="lang" data-value="0" lang="fr" aria-label="Français" aria-pressed="${data.lang===0}">FR</button><button data-action="lang" data-value="1" lang="en" aria-label="English" aria-pressed="${data.lang===1}">EN</button></div></div></header>
-    <main id="main" tabindex="-1">${run?sessionPage():review?results():views[page]()}<footer class="foot"><span>${t('Préparation indépendante · Questions originales','Independent preparation · Original questions')}</span>${link('Anthropic Partner Academy','https://anthropic-partners.skilljar.com/page/partner-certifications')} ${link(t('FAQ des certifications','Certification FAQ'),'https://anthropic-partners.skilljar.com/page/faq-certifications')}</footer></main>`
+    <main id="main" tabindex="-1">${run?sessionPage():review?results():views[page]()}<footer class="foot"><div class="footer-credit"><small>${authorCredit}</small><span>${t('Préparation indépendante · Questions originales','Independent preparation · Original questions')}</span></div>${link('Anthropic Partner Academy','https://anthropic-partners.skilljar.com/page/partner-certifications')} ${link(t('FAQ des certifications','Certification FAQ'),'https://anthropic-partners.skilljar.com/page/faq-certifications')}</footer></main>`
   tick()
   if(focus) {
     const question=document.querySelector('#question')

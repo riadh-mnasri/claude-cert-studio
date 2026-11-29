@@ -142,15 +142,15 @@ function sessionPage() {
   const q=qById(run.ids[run.i])
   const answers=run.answers[q.id]||[], graded=Object.hasOwn(run.graded,q.id)
   const l=run.exam?1:data.lang
-  return `<div class="narrow stack"><div class="spread"><div><span class="eyebrow">${track().id}</span> · ${t('Question','Question')} ${run.i+1}/${run.ids.length}</div>${run.exam?'<time class="timer" id="timer"></time>':''}</div>
-  ${bar(percent(run.i+1,run.ids.length))}<article class="card question"><span class="badge">${loc(domain(q.domain).name)}</span><h2 tabindex="-1" id="question" lang="${run.exam?'en':t('fr','en')}">${q.prompt[l]}</h2>
+  return `<div class="narrow stack"><div class="session-status" id="session-status"><div class="spread"><div><span class="eyebrow">${track().id}</span> · ${t('Question','Question')} ${run.i+1}/${run.ids.length}</div>${run.exam?'<time class="timer" id="timer"></time>':''}</div>
+  ${bar(percent(run.i+1,run.ids.length))}</div><article class="card question"><span class="badge">${loc(domain(q.domain).name)}</span><h2 tabindex="-1" id="question" lang="${run.exam?'en':t('fr','en')}">${q.prompt[l]}</h2>
   <fieldset class="options" lang="${run.exam?'en':t('fr','en')}" ${graded?'disabled':''}><legend>${q.correct.length===1?(run.exam?'Choose one answer':t('Choisissez une réponse','Choose one answer')):(run.exam?'Choose two answers':t('Choisissez deux réponses','Choose two answers'))}</legend>
   ${run.orders[q.id].map(i=>`<label class="option ${graded&&q.correct.includes(i)?'right':graded&&answers.includes(i)?'wrong':''}"><input type="${q.correct.length===1?'radio':'checkbox'}" name="answer" value="${i}" ${answers.includes(i)?'checked':''}><span>${q.options[i][l]}</span></label>`).join('')}</fieldset>
-  ${graded?`<div class="feedback ${run.graded[q.id]?'right':'wrong'}" role="status"><strong>${run.graded[q.id]?t('Bonne réponse','Correct'):t('À revoir','Needs review')}</strong><p>${q.why[l]}</p></div>`:''}
+  ${graded?`<div class="feedback ${run.graded[q.id]?'right':'wrong'}" role="status" id="answer-feedback" tabindex="-1"><strong>${run.graded[q.id]?t('Bonne réponse','Correct'):t('À revoir','Needs review')}</strong><p>${q.why[l]}</p></div>`:''}
   <div class="actions">${run.exam?btn(t('Précédente','Previous'),'step','-1',false,run.i?'':'disabled'):''}
   ${run.exam||graded?btn(run.i===run.ids.length-1?t('Terminer','Finish'):t('Suivante','Next'),run.i===run.ids.length-1?'finish':'step','1',true):btn(t('Vérifier','Check answer'),'grade','',true,answers.length===q.correct.length?'':'disabled')}
   ${run.exam&&run.i!==run.ids.length-1?btn(t('Terminer l’examen','Submit exam'),'finish'):''}</div></article>
-  ${run.exam?`<nav class="pager" aria-label="${t('Questions de la session','Session questions')}">${run.ids.map((id,i)=>btn(i+1,'jump',i,i===run.i,`aria-label="${t('Question','Question')} ${i+1}${run.answers[id]?.length===qById(id).correct.length?' ✓':''}"`).replace('class="btn ','class="btn '+(run.answers[id]?.length===qById(id).correct.length?'answered ':''))).join('')}</nav>`:
+  ${run.exam?`<nav class="pager" aria-label="${t('Questions de la session','Session questions')}">${run.ids.map((id,i)=>btn(i+1,'jump',i,i===run.i,`${i===run.i?'aria-current="step"':''} aria-label="${t('Question','Question')} ${i+1}${run.answers[id]?.length===qById(id).correct.length?' ✓':''}"`).replace('class="btn ','class="btn '+(run.answers[id]?.length===qById(id).correct.length?'answered ':''))).join('')}</nav>`:
   btn(t('Quitter la série','Leave practice set'),'leave')}
   </div>`
 }
@@ -171,7 +171,13 @@ function render(focus=false) {
   <nav class="nav" aria-label="${t('Navigation principale','Main navigation')}">${Object.entries(nav()).map(([key,label])=>`<button data-action="nav" data-value="${key}" ${key===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav><div class="langs" aria-label="${t('Langue','Language')}"><button data-action="lang" data-value="0" lang="fr" aria-label="Français" aria-pressed="${data.lang===0}">FR</button><button data-action="lang" data-value="1" lang="en" aria-label="English" aria-pressed="${data.lang===1}">EN</button></div></div></header>
     <main id="main" tabindex="-1">${run?sessionPage():review?results():views[page]()}<footer class="foot"><span>${t('Préparation indépendante · Questions originales','Independent preparation · Original questions')}</span>${link('Anthropic Partner Academy','https://anthropic-partners.skilljar.com/page/partner-certifications')} ${link(t('FAQ des certifications','Certification FAQ'),'https://anthropic-partners.skilljar.com/page/faq-certifications')}</footer></main>`
   tick()
-  if(focus) {window.scrollTo(0,0);(document.querySelector('#question')||document.querySelector('#main')).focus({preventScroll:true})}
+  if(focus) {
+    const question=document.querySelector('#question')
+    if(question) document.querySelector('#session-status').scrollIntoView({block:'start'})
+    else window.scrollTo(0,0)
+    const target=question||document.querySelector('#main')
+    target.focus({preventScroll:true})
+  }
 }
 function tick() {
   if(!run?.exam) return
@@ -205,6 +211,12 @@ app.addEventListener('click',event=>{
     if(answers.length!==q.correct.length) return
     const ok=correct(q,answers)
     run.graded[q.id]=ok; mark(q,ok)
+    sync()
+    render()
+    const feedback=document.querySelector('#answer-feedback')
+    feedback.focus({preventScroll:true})
+    if(window.matchMedia('(max-width: 680px)').matches) feedback.scrollIntoView({block:'center'})
+    return
   }
   if(action==='finish') {
     if(run.exam && run.ids.some(id=>run.answers[id]?.length!==qById(id).correct.length)

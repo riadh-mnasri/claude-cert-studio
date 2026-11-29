@@ -126,9 +126,6 @@ textarea { width: 100%; min-height: 125px; padding: .75rem; resize: vertical; }
   .track-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .top { gap: .25rem; }
-  .nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
-  .nav button { flex: none; }
   .hero, .grid { grid-template-columns: 1fr; }
   .hero .actions { align-items: stretch; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 1.85rem; }
@@ -139,4 +136,51 @@ textarea { width: 100%; min-height: 125px; padding: .75rem; resize: vertical; }
 }
 @media (max-width: 450px) {
   .track-grid { grid-template-columns: 1fr; }
+}
+
+.top, main {
+  padding-left: max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-left));
+  padding-right: max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-right));
+}
+header { padding-top: env(safe-area-inset-top); }
+main { padding-bottom: max(3rem, env(safe-area-inset-bottom)); }
+.session-status {
+  display: grid;
+  gap: .35rem;
+  padding: .4rem 0;
+  background: var(--paper);
+  scroll-margin-top: env(safe-area-inset-top);
+}
+#answer-feedback:focus { outline: none; }
+
+@media (max-width: 680px) {
+  .top { gap: .55rem; }
+  .brand { min-height: 44px; }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+    overflow: visible;
+  }
+  .nav button {
+    padding-inline: .2rem;
+    border-radius: 4px;
+    font-size: .95rem;
+    line-height: 1.14;
+  }
+  .nav [aria-current] { background: var(--washed); }
+  .hero .actions > button, .question .actions > button { flex: 1 1 11rem; }
+  .question, .card { overflow-wrap: anywhere; }
+  .option { min-height: 52px; }
+  .check { min-height: 44px; padding-block: .45rem; }
+  .timer { flex: none; }
+  .session-status { position: sticky; top: env(safe-area-inset-top); z-index: 1; }
+  .foot { flex-direction: column; }
+}
+
+@media (max-width: 350px) {
+  .brand { font-size: .96rem; gap: .4rem; }
+  .brand i { width: 29px; height: 29px; }
+  .langs button { padding-inline: .5rem; }
+  h1 { font-size: 2.33rem; }
 }

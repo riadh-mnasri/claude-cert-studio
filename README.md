@@ -7,7 +7,7 @@ Préparez les certifications Claude Developer et Architect avec des cas concrets
 
 Prepare for Claude Developer and Architect certifications with realistic scenarios, timed English mock exams, and labs for your own test environment.
 
-[Français](#français) · [English](#english)
+[Ouvrir le site / Open the site](https://certclaude.vercel.app) · [Français](#français) · [English](#english)
 
 ## Français
 

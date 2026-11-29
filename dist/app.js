@@ -36,10 +36,10 @@ function home() {
     <li><button data-action="nav" data-value="labs">${t('Ateliers pratiques','Hands-on labs')}</button></li>
     </ul></aside></section>
     <div class="stats">${[[tracks.length,t('Parcours de certification','Certification tracks')],[bank.length,t('Questions originales','Original questions')],[labs.length,t('Ateliers pratiques','Hands-on labs')],['FR / EN',t('Deux langues','Two languages')]].map(([number,label])=>`<div class="stat"><b>${number}</b><span>${label}</span></div>`).join('')}</div>
-    <section><div class="section-head"><div><h2>${t('Choisissez votre parcours','Choose your track')}</h2><p>${t('Quatre certifications, des bases à la production.','Four certifications from fundamentals to production.')}</p></div></div>
+    <section><div class="section-head"><div><h2>${t('Choisissez votre parcours','Choose your track')}</h2></div></div>
     <div class="track-grid">${tracks.map(x=>{
       const n=coverage(bank.filter(q=>q.domain in x.weights),data.marks[x.id]||{})
-      return `<article class="card"><div class="card-top"><small class="track-code">${x.id}</small><span class="badge">${x.level}</span></div><h3>Claude ${x.role}</h3><p>${loc(x.desc)}</p><small>${n}% ${t('des questions abordées','of questions attempted')}</small>${bar(n)}${btn(t('Ouvrir le parcours','Open track'),'track',x.id)}</article>`
+      return `<article class="card" data-track="${x.id}"><div class="card-top"><small class="track-code">${x.id}</small><span class="badge">${x.level}</span></div><h3>Claude ${x.role}</h3><p>${loc(x.desc)}</p><small>${n}% ${t('des questions abordées','of questions attempted')}</small>${bar(n)}${btn(t('Ouvrir le parcours','Open track'),'track',x.id)}</article>`
     }).join('')}</div></section>`
 }
 function study() {

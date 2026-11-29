@@ -26,16 +26,20 @@ function selector() {
 }
 function home() {
   return `<section class="hero"><div>
-    <div class="eyebrow">${t('Préparation aux certifications Claude','Claude certification prep')}</div>
-    <h1>${t('Maîtrisez Claude.<br><em>Préparez votre examen.</em>','Master Claude.<br><em>Get exam-ready.</em>')}</h1>
-    <p>${t('Progressez des premiers appels API à l’architecture de production. Révisez les domaines de votre certification, appliquez-les en atelier et testez-vous en temps limité.','Go from your first API call to production architecture. Review your certification domains, apply them in labs, and put yourself to the test against the clock.')}</p>
+    <div class="eyebrow">${t('Developer et Architect','Developer and Architect')}</div>
+    <h1>${t('Préparez votre certification Claude.','Study for your Claude certification.')}</h1>
+    <p>${t('Choisissez votre parcours, révisez les notions au programme et entraînez-vous sur des cas corrigés.','Choose your track, review the exam topics, and practise with worked examples.')}</p>
     <div class="actions">${btn(t('Commencer à réviser','Start studying'),'nav','study',true)}${btn(t('Voir les examens blancs','Browse mock exams'),'nav','exam')}</div>
-    </div><div class="diagram" aria-hidden="true"><div class="orbit"></div><div class="core">✳</div><span class="node n1">Claude API</span><span class="node n2">MCP</span><span class="node n3">Agent SDK</span></div></section>
+    </div><aside class="study-index"><h2>${t('À travailler','What to study')}</h2><ul>
+    <li><button data-action="nav" data-value="study">${t('Fiches et cas commentés','Study notes and worked examples')}</button></li>
+    <li><button data-action="nav" data-value="practice">${t('Questions avec corrigés','Questions with explanations')}</button></li>
+    <li><button data-action="nav" data-value="labs">${t('Ateliers pratiques','Hands-on labs')}</button></li>
+    </ul></aside></section>
     <div class="stats">${[[tracks.length,t('Parcours de certification','Certification tracks')],[bank.length,t('Questions originales','Original questions')],[labs.length,t('Ateliers pratiques','Hands-on labs')],['FR / EN',t('Deux langues','Two languages')]].map(([number,label])=>`<div class="stat"><b>${number}</b><span>${label}</span></div>`).join('')}</div>
     <section><div class="section-head"><div><h2>${t('Choisissez votre parcours','Choose your track')}</h2><p>${t('Quatre certifications, des bases à la production.','Four certifications from fundamentals to production.')}</p></div></div>
     <div class="track-grid">${tracks.map(x=>{
       const n=coverage(bank.filter(q=>q.domain in x.weights),data.marks[x.id]||{})
-      return `<article class="card"><div class="card-top"><span class="tile-icon ${x.role==='Architect'?'arch':''}" aria-hidden="true">${x.role==='Architect'?'◇':'⌘'}</span><span class="badge">${x.level}</span></div><div><small class="subtle">${x.id}</small><h3>Claude ${x.role}</h3></div><p>${loc(x.desc)}</p><small>${n}% ${t('des questions abordées','of questions attempted')}</small>${bar(n)}${btn(t('Ouvrir le parcours','Open track'),'track',x.id)}</article>`
+      return `<article class="card"><div class="card-top"><small class="track-code">${x.id}</small><span class="badge">${x.level}</span></div><h3>Claude ${x.role}</h3><p>${loc(x.desc)}</p><small>${n}% ${t('des questions abordées','of questions attempted')}</small>${bar(n)}${btn(t('Ouvrir le parcours','Open track'),'track',x.id)}</article>`
     }).join('')}</div></section>`
 }
 function study() {
@@ -139,8 +143,8 @@ function sessionPage() {
   const answers=run.answers[q.id]||[], graded=Object.hasOwn(run.graded,q.id)
   const l=run.exam?1:data.lang
   return `<div class="narrow stack"><div class="spread"><div><span class="eyebrow">${track().id}</span> · ${t('Question','Question')} ${run.i+1}/${run.ids.length}</div>${run.exam?'<time class="timer" id="timer"></time>':''}</div>
-  ${bar(percent(run.i+1,run.ids.length))}<article class="card question"><span class="badge">${loc(domain(q.domain).name)}</span><h2 tabindex="-1" id="question">${q.prompt[l]}</h2>
-  <fieldset class="options" ${graded?'disabled':''}><legend>${q.correct.length===1?(run.exam?'Choose one answer':t('Choisissez une réponse','Choose one answer')):(run.exam?'Choose two answers':t('Choisissez deux réponses','Choose two answers'))}</legend>
+  ${bar(percent(run.i+1,run.ids.length))}<article class="card question"><span class="badge">${loc(domain(q.domain).name)}</span><h2 tabindex="-1" id="question" lang="${run.exam?'en':t('fr','en')}">${q.prompt[l]}</h2>
+  <fieldset class="options" lang="${run.exam?'en':t('fr','en')}" ${graded?'disabled':''}><legend>${q.correct.length===1?(run.exam?'Choose one answer':t('Choisissez une réponse','Choose one answer')):(run.exam?'Choose two answers':t('Choisissez deux réponses','Choose two answers'))}</legend>
   ${run.orders[q.id].map(i=>`<label class="option ${graded&&q.correct.includes(i)?'right':graded&&answers.includes(i)?'wrong':''}"><input type="${q.correct.length===1?'radio':'checkbox'}" name="answer" value="${i}" ${answers.includes(i)?'checked':''}><span>${q.options[i][l]}</span></label>`).join('')}</fieldset>
   ${graded?`<div class="feedback ${run.graded[q.id]?'right':'wrong'}" role="status"><strong>${run.graded[q.id]?t('Bonne réponse','Correct'):t('À revoir','Needs review')}</strong><p>${q.why[l]}</p></div>`:''}
   <div class="actions">${run.exam?btn(t('Précédente','Previous'),'step','-1',false,run.i?'':'disabled'):''}
@@ -163,7 +167,7 @@ function results() {
 const views={home,study,practice,exam,labs:labPage,progress}
 function render(focus=false) {
   document.documentElement.lang=t('fr','en')
-  app.innerHTML=`<header><div class="top"><a href="#" class="brand" data-action="nav" data-value="home"><i aria-hidden="true">✳</i>Claude Cert Studio</a>
+  app.innerHTML=`<a class="skip" href="#main">${t('Aller au contenu','Skip to content')}</a><header><div class="top"><a href="#" class="brand" data-action="nav" data-value="home"><i aria-hidden="true">CS</i>Claude Cert Studio</a>
   <nav class="nav" aria-label="${t('Navigation principale','Main navigation')}">${Object.entries(nav()).map(([key,label])=>`<button data-action="nav" data-value="${key}" ${key===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav><div class="langs" aria-label="${t('Langue','Language')}"><button data-action="lang" data-value="0" lang="fr" aria-label="Français" aria-pressed="${data.lang===0}">FR</button><button data-action="lang" data-value="1" lang="en" aria-label="English" aria-pressed="${data.lang===1}">EN</button></div></div></header>
     <main id="main" tabindex="-1">${run?sessionPage():review?results():views[page]()}<footer class="foot"><span>${t('Préparation indépendante · Questions originales','Independent preparation · Original questions')}</span>${link('Anthropic Partner Academy','https://anthropic-partners.skilljar.com/page/partner-certifications')} ${link(t('FAQ des certifications','Certification FAQ'),'https://anthropic-partners.skilljar.com/page/faq-certifications')}</footer></main>`
   tick()

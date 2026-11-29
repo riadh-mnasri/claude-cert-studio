@@ -1,6 +1,6 @@
 const app = document.querySelector('#app')
 const storage = 'claude-cert-studio-v1'
-const authorCredit = '© Riadh MNASRI'
+const authorCredit = 'Copyright © Riadh MNASRI'
 let data = {}
 try { data = JSON.parse(localStorage.getItem(storage)) || {} } catch {}
 data = {lang:0, track:'CCDV-F', marks:{}, history:[], drafts:{}, checks:{}, ...data}

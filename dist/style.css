@@ -207,3 +207,10 @@ main { padding-bottom: max(3rem, env(safe-area-inset-bottom)); }
   .langs button { padding-inline: .5rem; }
   h1 { font-size: 2.33rem; }
 }
+
+.objective-list { display: grid; gap: .3rem; }
+.objective-progress, .lab-section + .lab-section { margin-top: 1.5rem; }
+.objective-result { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.objective-result span { flex: 1 1 12rem; }
+.callout + .grid, .exam-note, .lab-section h2 { margin-block: 1rem; }
+.lab-fixture { margin: 0; padding: .8rem; border-radius: 6px; background: var(--night); color: #e1e7f8; font: .9rem/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

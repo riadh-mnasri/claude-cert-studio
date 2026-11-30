@@ -9,10 +9,14 @@ const t = (fr,en) => data.lang ? en : fr
 const loc = pair => pair[data.lang]
 const track = () => tracks.find(x=>x.id===data.track) || tracks[0]
 const domain = id => domains.find(d=>d.id===id)
-const questions = () => bank.filter(q=>q.domain in track().weights)
+const questions = () => questionsForTrack(track())
+const objectives = () => objectiveBank.filter(item => item.trackId === track().id)
+const objectiveById = id => objectiveBank.find(item => item.id === id)
+const practiceQuestions = () => questions().filter(q => objectiveFilter ? q.objective === objectiveFilter : !filter || q.domain === filter)
+const allLabs = [...labs,...professionalLabs]
 const marks = () => data.marks[track().id] || {}
 const nav = () => ({home:t('Accueil','Home'),study:t('Programme','Curriculum'),practice:t('Entraînement','Practice'),exam:t('Examens blancs','Mock exams'),labs:t('Ateliers','Labs'),progress:t('Progression','Progress')})
-let page = 'home', filter = '', review = null
+let page = 'home', filter = '', objectiveFilter = '', review = null
 let run = data.run || null
 if(run) data.track=run.track
 const esc = str => String(str ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -36,10 +40,10 @@ function home() {
     <li><button data-action="nav" data-value="practice">${t('Questions avec corrigés','Questions with explanations')}</button></li>
     <li><button data-action="nav" data-value="labs">${t('Ateliers pratiques','Hands-on labs')}</button></li>
     </ul></aside></section>
-    <div class="stats">${[[tracks.length,t('Parcours de certification','Certification tracks')],[bank.length,t('Questions originales','Original questions')],[labs.length,t('Ateliers pratiques','Hands-on labs')],['FR / EN',t('Deux langues','Two languages')]].map(([number,label])=>`<div class="stat"><b>${number}</b><span>${label}</span></div>`).join('')}</div>
+    <div class="stats">${[[tracks.length,t('Parcours de certification','Certification tracks')],[bank.length,t('Questions et variantes','Questions and variants')],[allLabs.length,t('Ateliers pratiques','Hands-on labs')],['FR / EN',t('Deux langues','Two languages')]].map(([number,label])=>`<div class="stat"><b>${number}</b><span>${label}</span></div>`).join('')}</div>
     <section><div class="section-head"><div><h2>${t('Choisissez votre parcours','Choose your track')}</h2></div></div>
     <div class="track-grid">${tracks.map(x=>{
-      const n=coverage(bank.filter(q=>q.domain in x.weights),data.marks[x.id]||{})
+      const n=coverage(questionsForTrack(x),data.marks[x.id]||{})
       return `<article class="card" data-track="${x.id}"><div class="card-top"><small class="track-code">${x.id}</small><span class="badge">${x.level}</span></div><h3>Claude ${x.role}</h3><p>${loc(x.desc)}</p><small>${n}% ${t('des questions abordées','of questions attempted')}</small>${bar(n)}${btn(t('Ouvrir le parcours','Open track'),'track',x.id)}</article>`
     }).join('')}</div></section>`
 }
@@ -49,37 +53,61 @@ function study() {
     <div class="callout">${x.size} ${t('questions à l’examen officiel','official exam questions')} · ${x.time} min · ${link(x.previous?t('Guide à partir du 7 décembre 2026','Guide from December 7, 2026'):t('Guide officiel','Official guide'),x.guide)} ${x.previous?' · '+link(t('Guide avant le 7 décembre 2026','Guide before December 7, 2026'),x.previous):''}</div><br>
     <div class="grid">${Object.entries(x.weights).map(([id,weight])=>{
       const d=domain(id), qs=questions().filter(q=>q.domain===id), n=coverage(qs,marks())
-      return `<article class="card"><div class="spread"><span class="badge">${weight}% ${t('du référentiel','exam weight')}</span><small class="subtle">${qs.length} ${t('questions','questions')}</small></div><h3>${loc(d.name)}</h3><p>${loc(d.lesson)}</p><details><summary>${t('Cas commenté','Worked example')}</summary><p>${loc(qs[0].prompt)}</p><p><strong>${qs[0].correct.map(i=>loc(qs[0].options[i])).join(' · ')}</strong></p><p>${loc(qs[0].why)}</p></details>${bar(n)}${link(t('Documentation officielle','Official documentation'),d.doc)}${btn(t('Pratiquer ce domaine','Practice this domain'),'domain',id)}</article>`
+      const skills=objectives().filter(item=>item.domain===id)
+      return `<article class="card"><div class="spread"><span class="badge">${weight}% ${t('du référentiel','exam weight')}</span><small class="subtle">${skills.length} ${t('objectifs','objectives')}</small></div><h3>${loc(d.name)}</h3><p>${loc(d.lesson)}</p>
+      <div class="objective-list">${skills.map(item=>`<details class="answer"><summary>${loc(item.title)}</summary><p><strong>${t('À retenir','Study note')}</strong> · ${loc(item.rule)}</p><p><strong>${t('Cas','Case')}</strong> · ${loc(item.scenario)}</p><p><strong>${t('Vérification','Check')}</strong> · ${loc(item.evidence)}</p>${btn(t('Tester cette compétence','Practice this objective'),'objective',item.id)}</details>`).join('')}</div>
+      ${bar(n)}${link(t('Documentation officielle','Official documentation'),d.doc)}${btn(t('Pratiquer ce domaine','Practice this domain'),'domain',id)}</article>`
     }).join('')}</div>`
 }
 function practice() {
-  const pool=questions().filter(q=>!filter||q.domain===filter)
+  const pool=practiceQuestions()
   const errors=pool.filter(q=>marks()[q.id]===false)
   return lead(t('Entraînement ciblé','Focused practice'),t('Répondez à des mises en situation avec un corrigé immédiat.','Answer scenario questions with immediate explanations.'))+
     `<div class="toolbar">${selector()}<label>${t('Domaine','Domain')}<select id="domain"><option value="">${t('Tous les domaines','All domains')}</option>${Object.keys(track().weights).map(id=>`<option value="${id}" ${id===filter?'selected':''}>${loc(domain(id).name)}</option>`).join('')}</select></label></div>
-    <div class="grid"><article class="card"><h3>${t('Série d’entraînement','Practice set')}</h3><p>${pool.length} ${t('questions disponibles. Commencez par celles que vous n’avez pas encore vues.','available questions. Start with the ones you haven’t seen.')}</p>${btn(t('Commencer la série','Start practice'),'start','practice',true)}</article>
+    ${objectiveFilter?`<p class="callout">${t('Compétence ciblée','Selected objective')} · ${loc(objectiveById(objectiveFilter).title)} ${btn(t('Tout le domaine','Whole domain'),'domain',filter)}</p>`:''}
+    <div class="grid"><article class="card"><h3>${t('Série d’entraînement','Practice set')}</h3><p>${pool.length} ${t('questions disponibles. Chaque série propose jusqu’à 15 questions en donnant la priorité aux inédites.','available questions. Each set offers up to 15 items and prioritizes unseen questions.')}</p>${btn(t('Commencer la série','Start practice'),'start','practice',true)}</article>
     <article class="card"><h3>${t('Revoir mes erreurs','Review my mistakes')}</h3><p>${errors.length} ${t('questions à retravailler selon votre dernière réponse.','questions to revisit based on your last answer.')}</p>${btn(t('Reprendre les erreurs','Retry mistakes'),'start','errors',false,errors.length?'':'disabled')}</article></div>`
 }
 function exam() {
-  const size=Math.min(20,questions().length)
-  return lead(t('Examens blancs','Mock exams'),t('Enchaînez les questions en anglais et consultez vos résultats par domaine à la fin.','Work through questions in English and see your domain results at the end.'))+`<div class="toolbar">${selector()}</div>
-    <div class="grid"><article class="card"><span class="badge">${size} ${t('questions','questions')} · 35 min</span><h3>${t('Simulation courte','Short mock exam')}</h3><p>${t('Toutes les compétences du parcours sont représentées, avec davantage de questions sur les domaines les plus pondérés lorsque la banque le permet.','Every track domain is represented, with more questions from higher-weight domains where the bank allows.')}</p>${btn(t('Lancer la simulation','Start mock exam'),'start','exam',true)}</article>
-    <article class="card"><span class="badge">${questions().length} ${t('questions','questions')} · ${track().time} min</span><h3>${t('Simulation intégrale de la banque','Full question bank mock')}</h3><p>${t('Une session chronométrée avec toutes les questions disponibles pour ce parcours. Le résultat mesure le pourcentage de bonnes réponses.','A timed session with every available question for this track. Your result measures the percentage correct.')}</p>${btn(t('Lancer toutes les questions','Start full bank'),'start','full')}</article></div>`
+  const x=track()
+  return lead(t('Examens blancs','Mock exams'),t('Répondez en anglais. Le corrigé et les résultats par domaine s’affichent à la fin.','Answer in English. See explanations and domain results after submission.'))+`<div class="toolbar">${selector()}</div>
+    ${x.previous?`<p class="callout">${t('Les sujets longs suivent le guide applicable à partir du 7 décembre 2026.','Full-length mocks use the guide effective December 7, 2026.')} ${link(t('Guide officiel','Official guide'),x.guide)}</p>`:''}
+    <div class="grid exam-grid">
+      ${['A','B'].map(letter=>`<article class="card"><span class="badge">${x.size} ${t('questions','questions')} · ${x.time} min</span><h3>${t('Sujet','Form')} ${letter}</h3>
+      <p>${t('60 questions notées, réparties selon les pondérations du guide.','60 scored questions distributed according to the exam guide weights.')} ${x.size>60?t('10 questions pilotes sont mélangées au sujet.','10 pilot questions are mixed into the form.'):''}</p>
+      ${btn(t('Démarrer le sujet','Start form')+' '+letter,'start','form-'+letter,true)}</article>`).join('')}
+      <article class="card"><span class="badge">20 ${t('questions','questions')} · 35 min</span><h3>${t('Simulation courte','Short mock exam')}</h3>
+      <p>${t('Un tirage aléatoire couvrant les grands domaines du parcours.','A randomized set covering the major domains of the track.')}</p>${btn(t('Lancer la simulation courte','Start short mock'),'start','exam')}</article>
+    </div><p class="exam-note">${t('Les sujets A et B utilisent des questions distinctes. Certains cas reviennent sous un autre angle. Le score est un pourcentage brut de préparation.','Forms A and B use distinct items. Some cases return from a different angle. Scores report raw practice accuracy.')}</p>`
+}
+function labCard(l) {
+  return `<article class="card"><small class="eyebrow">${loc(domain(l.domain).name)}${l.trackId?' · '+l.trackId:''}</small><h3>${loc(l.title)}</h3><p>${loc(l.task)}</p>
+    ${l.fixture?`<pre class="lab-fixture" tabindex="0" aria-label="${t('Données du dossier','Case data')}">${esc(Array.isArray(l.fixture)?loc(l.fixture):l.fixture)}</pre>`:''}
+    <label class="draft-label">${t('Votre solution','Your solution')}<textarea data-draft="${l.id}">${esc(data.drafts[l.id])}</textarea></label>
+    <details ${data.checks[l.id]?.some(Boolean)?'open':''}><summary>${t('Grille de correction','Review rubric')}</summary>${l.criteria.map((c,i)=>`<label class="check"><input type="checkbox" data-lab="${l.id}" value="${i}" ${data.checks[l.id]?.[i]?'checked':''}>${loc(c)}</label>`).join('')}</details>
+    ${l.solution?`<details><summary>${t('Solution de référence','Reference solution')}</summary><ol>${l.solution.map(step=>`<li>${loc(step)}</li>`).join('')}</ol></details>`:''}
+    ${link(t('Documentation officielle','Official documentation'),domain(l.domain).doc)}</article>`
 }
 function labPage() {
-  return lead(t('Ateliers pratiques','Hands-on labs'),t('Rédigez votre solution ou réalisez-la dans un dépôt de test, puis vérifiez-la avec la grille. Les brouillons sont conservés dans ce navigateur.','Draft your solution or implement it in a test repo, then check it against the rubric. Drafts are saved in this browser.'))+
-    `<div class="grid">${labs.map(l=>`<article class="card"><small class="eyebrow">${loc(domain(l.domain).name)}</small><h3>${loc(l.title)}</h3><p>${loc(l.task)}</p><label class="draft-label">${t('Votre solution','Your solution')}<textarea data-draft="${l.id}">${esc(data.drafts[l.id])}</textarea></label>
-    <details ${data.checks[l.id]?.some(Boolean)?'open':''}><summary>${t('Grille de correction','Review rubric')}</summary>${l.criteria.map((c,i)=>`<label class="check"><input type="checkbox" data-lab="${l.id}" value="${i}" ${data.checks[l.id]?.[i]?'checked':''}>${loc(c)}</label>`).join('')}</details>${link(t('Documentation officielle','Official documentation'),domain(l.domain).doc)}</article>`).join('')}</div>`
+  return lead(t('Ateliers pratiques','Hands-on labs'),t('Rédigez votre solution ou réalisez-la dans un dépôt de test. Les brouillons sont conservés dans ce navigateur.','Draft your solution or implement it in a test repo. Drafts are saved in this browser.'))+
+    `<section class="lab-section"><h2>${t('Dossiers Professional','Professional case studies')}</h2><div class="grid">${professionalLabs.map(labCard).join('')}</div></section>
+    <section class="lab-section"><h2>${t('Ateliers par domaine','Domain labs')}</h2><div class="grid">${labs.map(labCard).join('')}</div></section>`
 }
 function progress() {
   const attempts=data.history.filter(h=>h.track===track().id)
   const m=marks()
   return lead(t('Votre progression','Your progress'),t('Retrouvez vos résultats sur cet appareil et repérez les domaines à reprendre.','Review results on this device and identify areas to revisit.'))+`<div class="toolbar">${selector()}</div>
-    <div class="stats">${[[coverage(questions(),m)+'%',t('Couverture','Coverage')],[Object.values(m).filter(Boolean).length,t('Questions maîtrisées au dernier essai','Correct on last attempt')],[attempts.filter(a=>a.exam).length,t('Examens blancs terminés','Mocks completed')],[labs.filter(l=>l.criteria.every((_,i)=>data.checks[l.id]?.[i])).length,t('Ateliers autoévalués','Self-assessed labs')]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="stats">${[[coverage(questions(),m)+'%',t('Couverture','Coverage')],[Object.values(m).filter(Boolean).length,t('Questions maîtrisées au dernier essai','Correct on last attempt')],[attempts.filter(a=>a.exam).length,t('Examens blancs terminés','Mocks completed')],[allLabs.filter(l=>l.criteria.every((_,i)=>data.checks[l.id]?.[i])).length,t('Ateliers autoévalués','Self-assessed labs')]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
     <div class="grid"><section class="card"><h3>${t('Maîtrise par domaine','Domain performance')}</h3>${Object.keys(track().weights).map(id=>{
       const qs=questions().filter(q=>q.domain===id), correct=qs.filter(q=>m[q.id]===true).length
       return `<div class="spread"><span>${loc(domain(id).name)}</span><b>${correct}/${qs.length}</b></div>${bar(percent(correct,qs.length))}`
-    }).join('')}</section><section class="card"><h3>${t('Sessions récentes','Recent sessions')}</h3>${attempts.slice(0,12).map(a=>`<div class="spread"><span>${new Date(a.date).toLocaleDateString(t('fr-FR','en-GB'))} · ${a.exam?t('Examen blanc','Mock exam'):t('Entraînement','Practice')}</span><b>${a.score}/${a.total}</b></div>`).join('')||`<p>${t('Aucune session terminée.','No completed sessions yet.')}</p>`}${btn(t('Revoir mes erreurs','Review my mistakes'),'errors')}</section></div>`
+    }).join('')}</section><section class="card"><h3>${t('Sessions récentes','Recent sessions')}</h3>${attempts.slice(0,12).map(a=>`<div class="spread"><span>${new Date(a.date).toLocaleDateString(t('fr-FR','en-GB'))} · ${a.exam?t('Examen blanc','Mock exam'):t('Entraînement','Practice')}</span><b>${a.score}/${a.total}</b></div>`).join('')||`<p>${t('Aucune session terminée.','No completed sessions yet.')}</p>`}${btn(t('Revoir mes erreurs','Review my mistakes'),'errors')}</section></div>
+    <section class="card objective-progress"><h3>${t('Résultats par compétence','Performance by objective')}</h3>${Object.keys(track().weights).map(id=>`<details class="answer"><summary>${loc(domain(id).name)}</summary>${objectives().filter(item=>item.domain===id).map(item=>{
+      const qs=questions().filter(q=>q.objective===item.id)
+      const attempted=qs.filter(q=>Object.hasOwn(m,q.id))
+      const hits=attempted.filter(q=>m[q.id]).length
+      return `<div class="objective-result"><span>${loc(item.title)}</span><small>${attempted.length?`${hits}/${attempted.length} ${t('correctes','correct')}`:t('À découvrir','Not attempted')}</small>${btn(t('Pratiquer','Practice'),'objective',item.id)}</div>`
+    }).join('')}</details>`).join('')}</section>`
 }
 function shuffle(array) {
   const copy=[...array]
@@ -91,8 +119,10 @@ function shuffle(array) {
 }
 const qById=id=>bank.find(q=>q.id===id)
 function start(mode) {
-  const isExam=['exam','full'].includes(mode)
-  let pool=questions().filter(q=>isExam||!filter||q.domain===filter)
+  const formIndex=['form-A','form-B'].indexOf(mode)
+  const form=formIndex<0?null:mockForms(track())[formIndex]
+  const isExam=mode==='exam'||Boolean(form)
+  let pool=form?form.ids.map(qById):isExam?questions():practiceQuestions()
   if(mode==='errors') pool=pool.filter(q=>marks()[q.id]===false)
   if(!pool.length) return
   if(mode==='exam') {
@@ -109,8 +139,9 @@ function start(mode) {
   } else {
     pool=shuffle(pool)
     if(!isExam && mode!=='errors') pool.sort((a,b)=>Number(Object.hasOwn(marks(),a.id))-Number(Object.hasOwn(marks(),b.id)))
+    if(!isExam && mode!=='errors') pool=pool.slice(0,15)
   }
-  run={track:track().id,exam:isExam,ids:pool.map(q=>q.id),orders:Object.fromEntries(pool.map(q=>[q.id,shuffle([0,1,2,3])])),answers:{},graded:{},i:0,deadline:isExam?Date.now()+60000*(mode==='full'?track().time:35):null}
+  run={track:track().id,exam:isExam,ids:pool.map(q=>q.id),orders:Object.fromEntries(pool.map(q=>[q.id,shuffle([0,1,2,3])])),answers:{},graded:{},i:0,trialIds:form?.trialIds||[],form:form?mode.at(-1):null,deadline:isExam?Date.now()+60000*(form?track().time:35):null}
   review=null
   sync()
   render(true)
@@ -128,12 +159,13 @@ function finish() {
     const q=qById(id), answers=session.answers[id]||[]
     const ok=correct(q,answers)
     if(session.exam || Object.hasOwn(session.graded,id)) mark(q,ok)
-    return {q,answers,ok}
+    return {q,answers,ok,trial:session.trialIds?.includes(id)||false}
   })
-  const score=items.filter(i=>i.ok).length
-  data.history.unshift({track:session.track,exam:session.exam,date:Date.now(),score,total:items.length})
+  const scored=items.filter(i=>!i.trial)
+  const score=scored.filter(i=>i.ok).length
+  data.history.unshift({track:session.track,exam:session.exam,form:session.form,date:Date.now(),score,total:scored.length})
   data.history=data.history.slice(0,80)
-  review={items,score,exam:session.exam}
+  review={items,scored,score,exam:session.exam,form:session.form}
   page=session.exam?'exam':'practice'
   run=null
   sync()
@@ -143,7 +175,13 @@ function sessionPage() {
   const q=qById(run.ids[run.i])
   const answers=run.answers[q.id]||[], graded=Object.hasOwn(run.graded,q.id)
   const l=run.exam?1:data.lang
-  return `<div class="narrow stack"><div class="session-status" id="session-status"><div class="spread"><div><span class="eyebrow">${track().id}</span> · ${t('Question','Question')} ${run.i+1}/${run.ids.length}</div>${run.exam?'<time class="timer" id="timer"></time>':''}</div>
+  const picker=run.exam?`<nav class="pager" aria-label="${t('Questions de la session','Session questions')}">${run.ids.map((id,i)=>{
+    const answered=run.answers[id]?.length===qById(id).correct.length
+    const label=t('Question','Question')+' '+(i+1)+(answered?' ✓':'')
+    const attrs=`${i===run.i?'aria-current="step"':''} aria-label="${label}"`
+    return btn(i+1,'jump',i,i===run.i,attrs).replace('class="btn ','class="btn '+(answered?'answered ':''))
+  }).join('')}</nav>`:''
+  return `<div class="narrow stack"><div class="session-status" id="session-status"><div class="spread"><div><span class="eyebrow">${track().id}${run.form?' / '+run.form:''}</span> · ${t('Question','Question')} ${run.i+1}/${run.ids.length}</div>${run.exam?'<time class="timer" id="timer"></time>':''}</div>
   ${bar(percent(run.i+1,run.ids.length))}</div><article class="card question"><span class="badge">${loc(domain(q.domain).name)}</span><h2 tabindex="-1" id="question" lang="${run.exam?'en':t('fr','en')}">${q.prompt[l]}</h2>
   <fieldset class="options" lang="${run.exam?'en':t('fr','en')}" ${graded?'disabled':''}><legend>${q.correct.length===1?(run.exam?'Choose one answer':t('Choisissez une réponse','Choose one answer')):(run.exam?'Choose two answers':t('Choisissez deux réponses','Choose two answers'))}</legend>
   ${run.orders[q.id].map(i=>`<label class="option ${graded&&q.correct.includes(i)?'right':graded&&answers.includes(i)?'wrong':''}"><input type="${q.correct.length===1?'radio':'checkbox'}" name="answer" value="${i}" ${answers.includes(i)?'checked':''}><span>${q.options[i][l]}</span></label>`).join('')}</fieldset>
@@ -151,18 +189,18 @@ function sessionPage() {
   <div class="actions">${run.exam?btn(t('Précédente','Previous'),'step','-1',false,run.i?'':'disabled'):''}
   ${run.exam||graded?btn(run.i===run.ids.length-1?t('Terminer','Finish'):t('Suivante','Next'),run.i===run.ids.length-1?'finish':'step','1',true):btn(t('Vérifier','Check answer'),'grade','',true,answers.length===q.correct.length?'':'disabled')}
   ${run.exam&&run.i!==run.ids.length-1?btn(t('Terminer l’examen','Submit exam'),'finish'):''}</div></article>
-  ${run.exam?`<nav class="pager" aria-label="${t('Questions de la session','Session questions')}">${run.ids.map((id,i)=>btn(i+1,'jump',i,i===run.i,`${i===run.i?'aria-current="step"':''} aria-label="${t('Question','Question')} ${i+1}${run.answers[id]?.length===qById(id).correct.length?' ✓':''}"`).replace('class="btn ','class="btn '+(run.answers[id]?.length===qById(id).correct.length?'answered ':''))).join('')}</nav>`:
+  ${run.exam?(run.ids.length>20?`<details class="card question-picker"><summary>${t('Accéder à une question','Jump to a question')}</summary>${picker}</details>`:picker):
   btn(t('Quitter la série','Leave practice set'),'leave')}
   </div>`
 }
 function results() {
-  const {score,items}=review
-  return `<div class="narrow stack">${lead(t('Bilan de la session','Session results'),`${score}/${items.length} · ${percent(score,items.length)}% ${t('de bonnes réponses','correct')}`)}
-    <div class="card"><h3>${t('Résultats par domaine','Domain results')}</h3>${[...new Set(items.map(i=>i.q.domain))].map(id=>{
-      const group=items.filter(i=>i.q.domain===id)
+  const {score,items,scored,form}=review
+  return `<div class="narrow stack">${lead(t('Bilan de la session','Session results'),`${form?t('Sujet','Form')+' '+form+' · ':''}${score}/${scored.length} · ${percent(score,scored.length)}% ${t('de bonnes réponses','correct')}`)}
+    <div class="card"><h3>${t('Résultats par domaine','Domain results')}</h3>${[...new Set(scored.map(i=>i.q.domain))].map(id=>{
+      const group=scored.filter(i=>i.q.domain===id)
       return `<div class="spread"><span>${loc(domain(id).name)}</span><b>${group.filter(i=>i.ok).length}/${group.length}</b></div>`
     }).join('')}</div>
-    <div class="card"><h3>${t('Corrigé détaillé','Answer review')}</h3>${items.map(({q,answers,ok},i)=>`<details class="answer"><summary>${i+1}. ${ok?'✓':'○'} ${loc(q.prompt)}</summary><p><strong>${t('Votre réponse','Your answer')}</strong> · ${answers.map(j=>loc(q.options[j])).join(' / ')||t('Sans réponse','Unanswered')}</p><p><strong>${t('Réponse attendue','Expected answer')}</strong> · ${q.correct.map(j=>loc(q.options[j])).join(' / ')}</p><p>${loc(q.why)}</p></details>`).join('')}</div>
+    <div class="card"><h3>${t('Corrigé détaillé','Answer review')}</h3>${items.map(({q,answers,ok,trial},i)=>`<details class="answer"><summary>${i+1}. ${ok?'✓':'○'} ${loc(q.prompt)}${trial?' · '+t('Pilote','Pilot item'):''}</summary><p><strong>${t('Votre réponse','Your answer')}</strong> · ${answers.map(j=>loc(q.options[j])).join(' / ')||t('Sans réponse','Unanswered')}</p><p><strong>${t('Réponse attendue','Expected answer')}</strong> · ${q.correct.map(j=>loc(q.options[j])).join(' / ')}</p><p>${loc(q.why)}</p>${q.objective?btn(t('Retravailler cette compétence','Practice this objective'),'objective',q.objective):''}</details>`).join('')}</div>
     <div class="actions">${btn(t('Retour à la préparation','Back to preparation'),'nav',page,true)}${btn(t('Voir ma progression','View my progress'),'nav','progress')}</div></div>`
 }
 const views={home,study,practice,exam,labs:labPage,progress}
@@ -193,9 +231,11 @@ app.addEventListener('click',event=>{
   event.preventDefault()
   const {action,value}=button.dataset
   if(action==='lang'){data.lang=Number(value);save();render();app.querySelector(`[data-action="lang"][data-value="${value}"]`).focus();return}
-  if(action==='nav' || action==='track' || action==='domain' || action==='errors') {
+  if(action==='nav' || action==='track' || action==='domain' || action==='objective' || action==='errors') {
     if(run && !window.confirm(t('Quitter la session en cours ?','Leave the current session?'))) return
-    run=null; review=null; filter=action==='domain'?value:''
+    run=null; review=null
+    objectiveFilter=action==='objective'?value:''
+    filter=objectiveFilter?objectiveById(objectiveFilter).domain:action==='domain'?value:''
     if(action==='track') data.track=value
     page=action==='nav'?value:action==='track'?'study':'practice'
     sync()
@@ -229,8 +269,8 @@ app.addEventListener('click',event=>{
 })
 app.addEventListener('change',event=>{
   const el=event.target
-  if(el.id==='track'){data.track=el.value;filter='';save();render();document.querySelector('#track').focus();return}
-  if(el.id==='domain'){filter=el.value;render();document.querySelector('#domain').focus();return}
+  if(el.id==='track'){data.track=el.value;filter='';objectiveFilter='';save();render();document.querySelector('#track').focus();return}
+  if(el.id==='domain'){filter=el.value;objectiveFilter='';render();document.querySelector('#domain').focus();return}
   if(el.dataset.lab!==undefined){(data.checks[el.dataset.lab] ||= [false,false,false])[el.value]=el.checked;save();return}
   if(el.name==='answer'&&run){
     const q=qById(run.ids[run.i])

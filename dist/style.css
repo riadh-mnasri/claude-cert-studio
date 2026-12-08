@@ -214,3 +214,8 @@ main { padding-bottom: max(3rem, env(safe-area-inset-bottom)); }
 .objective-result span { flex: 1 1 12rem; }
 .callout + .grid, .exam-note, .lab-section h2 { margin-block: 1rem; }
 .lab-fixture { margin: 0; padding: .8rem; border-radius: 6px; background: var(--night); color: #e1e7f8; font: .9rem/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Touch targets: links stay at least 44px tall on phones */
+@media (pointer: coarse), (max-width: 720px) {
+  .foot a, .card a[target="_blank"], .lead a, .callout a { display: inline-flex; align-items: center; min-height: 44px; }
+}

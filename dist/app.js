@@ -31,7 +31,7 @@ function selector() {
 }
 function home() {
   return `<section class="hero"><div>
-    <div class="eyebrow">${t('Developer et Architect','Developer and Architect')}</div>
+    <div class="eyebrow">${t('Associate, Developer et Architect','Associate, Developer, and Architect')}</div>
     <h1>${t('Préparez votre certification Claude.','Study for your Claude certification.')}</h1>
     <p>${t('Choisissez votre parcours, révisez les notions au programme et entraînez-vous sur des cas corrigés.','Choose your track, review the exam topics, and practise with worked examples.')}</p>
     <div class="actions">${btn(t('Commencer à réviser','Start studying'),'nav','study',true)}${btn(t('Voir les examens blancs','Browse mock exams'),'nav','exam')}</div>

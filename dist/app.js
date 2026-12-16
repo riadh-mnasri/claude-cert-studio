@@ -15,7 +15,7 @@ const objectiveById = id => objectiveBank.find(item => item.id === id)
 const practiceQuestions = () => questions().filter(q => objectiveFilter ? q.objective === objectiveFilter : !filter || q.domain === filter)
 const allLabs = [...labs,...professionalLabs]
 const marks = () => data.marks[track().id] || {}
-const nav = () => ({home:t('Accueil','Home'),study:t('Programme','Curriculum'),practice:t('Entraînement','Practice'),exam:t('Examens blancs','Mock exams'),labs:t('Ateliers','Labs'),progress:t('Progression','Progress')})
+const nav = () => ({home:t('Accueil','Home'),study:t('Programme','Curriculum'),practice:t('Entraînement','Practice'),exam:t('Examens blancs','Mock exams'),labs:t('Ateliers','Labs'),news:t('Nouveautés','What’s new'),progress:t('Progression','Progress')})
 let page = 'home', filter = '', objectiveFilter = '', review = null
 let run = data.run || null
 if(run) data.track=run.track
@@ -92,6 +92,14 @@ function labPage() {
   return lead(t('Ateliers pratiques','Hands-on labs'),t('Rédigez votre solution ou réalisez-la dans un dépôt de test. Les brouillons sont conservés dans ce navigateur.','Draft your solution or implement it in a test repo. Drafts are saved in this browser.'))+
     `<section class="lab-section"><h2>${t('Dossiers Professional','Professional case studies')}</h2><div class="grid">${professionalLabs.map(labCard).join('')}</div></section>
     <section class="lab-section"><h2>${t('Ateliers par domaine','Domain labs')}</h2><div class="grid">${labs.map(labCard).join('')}</div></section>`
+}
+function newsPage() {
+  const items=window.NEWS||[]
+  const fmt=(d)=>new Date(d+'T12:00:00').toLocaleDateString(t('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'})
+  return lead(t('Nouveautés','What’s new'),t('Les changements récents de Claude qui comptent pour la préparation, datés et vérifiés dans les journaux officiels. Mis à jour chaque semaine.','Recent Claude changes that matter for your preparation, dated and checked against the official changelogs. Updated weekly.'))+
+    `<p class="callout">${t('Dernière mise à jour','Last updated')} · ${fmt(window.NEWS_UPDATED)} · ${link(t('Journal Claude','Claude changelog'),'https://claude.com/changelog')} · ${link(t('Journal Claude Code','Claude Code changelog'),'https://code.claude.com/docs/en/changelog')}</p>
+    <div class="grid">${items.map(n=>`<article class="card"><div class="card-top"><span class="badge">${esc(n.tag)}</span><small class="subtle">${fmt(n.date)}</small></div><p>${esc(t(n.fr,n.en))}</p></article>`).join('')}</div>
+    <p class="exam-note">${t('L’examen évalue les principes plus que les numéros de version : servez-vous de ce journal pour repérer les notions nouvelles, puis révisez le domaine concerné.','The exam tests principles more than version numbers: use this log to spot new concepts, then review the related domain.')}</p>`
 }
 function progress() {
   const attempts=data.history.filter(h=>h.track===track().id)
@@ -203,7 +211,7 @@ function results() {
     <div class="card"><h3>${t('Corrigé détaillé','Answer review')}</h3>${items.map(({q,answers,ok,trial},i)=>`<details class="answer"><summary>${i+1}. ${ok?'✓':'○'} ${loc(q.prompt)}${trial?' · '+t('Pilote','Pilot item'):''}</summary><p><strong>${t('Votre réponse','Your answer')}</strong> · ${answers.map(j=>loc(q.options[j])).join(' / ')||t('Sans réponse','Unanswered')}</p><p><strong>${t('Réponse attendue','Expected answer')}</strong> · ${q.correct.map(j=>loc(q.options[j])).join(' / ')}</p><p>${loc(q.why)}</p>${q.objective?btn(t('Retravailler cette compétence','Practice this objective'),'objective',q.objective):''}</details>`).join('')}</div>
     <div class="actions">${btn(t('Retour à la préparation','Back to preparation'),'nav',page,true)}${btn(t('Voir ma progression','View my progress'),'nav','progress')}</div></div>`
 }
-const views={home,study,practice,exam,labs:labPage,progress}
+const views={home,study,practice,exam,labs:labPage,news:newsPage,progress}
 function render(focus=false) {
   document.documentElement.lang=t('fr','en')
   app.innerHTML=`<a class="skip" href="#main">${t('Aller au contenu','Skip to content')}</a><header><div class="top"><a href="#" class="brand" data-action="nav" data-value="home"><i aria-hidden="true">CS</i>Claude Cert Studio</a>

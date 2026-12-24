@@ -1,6 +1,11 @@
 // © 2026 Riadh MNASRI. Journal des nouveautés utiles à la préparation, du plus récent au plus ancien.
-window.NEWS_UPDATED = '2026-12-16'
+window.NEWS_UPDATED = '2026-12-24'
 window.NEWS = [
+  {date:'2026-12-21', tag:'Modèles', fr:'Claude Opus 5.6 et Claude Sonnet 5.6 (claude-opus-5-6, claude-sonnet-5-6), au même prix que la gamme 5.5. La réflexion est toujours active sur Sonnet 5.6.', en:'Claude Opus 5.6 and Claude Sonnet 5.6 (claude-opus-5-6, claude-sonnet-5-6), at the same price as the 5.5 models. Thinking is always on in Sonnet 5.6.'},
+  {date:'2026-12-21', tag:'API', fr:'Sorties structurées : sur Opus 5.6 et Sonnet 5.6, le respect du schéma n’est plus garanti, strict: true compris. Traiter schema_enforcement_failed, ou une erreur 400 sur Amazon Bedrock.', en:'Structured outputs: on Opus 5.6 and Sonnet 5.6, a schema match is no longer guaranteed, strict: true included. Handle schema_enforcement_failed, or a 400 error on Amazon Bedrock.'},
+  {date:'2026-12-18', tag:'MCP', fr:'Les Skills fournis par un serveur MCP passent en GA. Le connecteur MCP de l’API Messages transmet les images renvoyées par un outil (bêta).', en:'Skills delivered by an MCP server are GA. The Messages API MCP connector passes on images returned by a tool (beta).'},
+  {date:'2026-12-18', tag:'Claude Code', fr:'Le mode auto exigera Claude Code 2.1.345 ou plus récent à partir du 16 février 2027, y compris dans les scripts et la CI.', en:'Auto mode will require Claude Code 2.1.345 or later from February 16, 2027, including in scripts and CI.'},
+  {date:'2026-12-17', tag:'Claude Code', fr:'2.1.352 : /code-review --stack relit une pile de branches ; une règle deny ou ask peut viser un paramètre d’outil MCP.', en:'2.1.352: /code-review --stack reviews a stack of branches; a deny or ask rule can target one MCP tool parameter.'},
   {date:'2026-12-16', tag:'API', fr:'OpenTelemetry pour Claude Platform passe en disponibilité générale ; un SDK Rust est en bêta publique.', en:'OpenTelemetry for the Claude Platform is generally available; a Rust SDK is in public beta.'},
   {date:'2026-12-16', tag:'MCP', fr:'Tunnels MCP en GA sur Claude Enterprise : joindre des serveurs MCP dans un réseau privé.', en:'MCP tunnels are GA on Claude Enterprise: reach MCP servers inside a private network.'},
   {date:'2026-12-15', tag:'Claude Code', fr:'Événements MCP (bêta) : Claude Code réagit aux événements émis par un serveur MCP.', en:'MCP events (beta): Claude Code reacts to events sent by an MCP server.'},
